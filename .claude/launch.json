@@ -1,0 +1,1 @@
+{ "version": "0.0.1", "configurations": [ { "name": "vision-control", "runtimeExecutable": "node", "runtimeArgs": ["start.js"], "port": 4823 } ] }
