@@ -8,6 +8,7 @@ const { status } = require('./lib/health');
 const launcher = require('./lib/launch');
 const { getUsage } = require('./lib/usage');
 const { pickFolder } = require('./lib/pick');
+const { setIcon } = require('./lib/icon');
 const { projectOf, folderName, shorten } = require('./lib/folders');
 
 const PORT = Number(process.env.PORT) || 4823;
@@ -121,6 +122,7 @@ function view(id) {
     name: (t?.isSub ? t.name : l?.name || d.title) || text(d.firstPrompt) || 'Untitled chat',
     cwd: project, folder: folderName(project), told: { from: d.task?.from || null, text: text(clip(d.task?.text, 300)) }, report: text(d.report), model: d.model || t?.metaModel || '', firstAt: d.firstAt || l?.startedAt || 0, lastAt: d.lastAt || l?.startedAt || 0,
     now: text(failed || d.apiError || (st === 'working' || st === 'stuck' ? (tool ? toolText(tool.name, tool.what) : 'Thinking') : d.events.at(-1)?.text) || ''),
+    plan: t?.isSub ? [] : (d.plan || []).map((x) => ({ ...x, text: text(x.text) })), saying: t?.isSub ? '' : text(d.saying),
     toolCalls: d.toolCalls || 0, errors: d.errors || 0, tokens: d.tokens || { in: 0, out: 0, cacheRead: 0, cacheWrite: 0 }, context: d.contextTokens || 0, window: windowFor(d.model, d.contextTokens),
     repeats: d.repeats || 0, compactions: d.compactions || [],
     tools: Object.entries(d.tools || {}).map(([name, x]) => ({ ...x, name: toolText(name), slowest: text(x.slowest), why: text(x.why) })),
@@ -215,6 +217,7 @@ const actions = {
     return { id: rec.id };
   },
   async '/api/pick-folder'({ start }) { const dir = await pickFolder(start); return { path: dir, folder: dir && folderName(dir) }; },
+  '/api/icon': (req) => setIcon(req, DATA),
   '/api/stop'({ id }) { launcher.stop(id); board.launched[id].stoppedByUser = true; save(); return {}; },
 };
 

@@ -6,11 +6,11 @@
 <title>Vision Control</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='12' fill='%23141917'/%3E%3Cpath d='M9 32C20 14 44 14 55 32 44 50 20 50 9 32Z' fill='none' stroke='%235fd0ad' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%235fd0ad'/%3E%3C/svg%3E">
 <style>
-:root { color-scheme: light dark;
-  --bg: light-dark(#f3f5f4, #141917); --panel: light-dark(#fff, #1c2320); --line: light-dark(#d9dfdc, #2f3a35);
-  --ink: light-dark(#17201c, #e6ece9); --dim: light-dark(#5a6862, #96a59e); --accent: light-dark(#0b6b53, #5fd0ad); --on-accent: light-dark(#fff, #0d1f19);
+:root { color-scheme: light dark; --a: #0b6b53; --b: #5fd0ad; /* the chosen color, for light and dark */
+  --bg: light-dark(color-mix(in srgb, var(--a) 4%, #f7f7f7), color-mix(in srgb, var(--b) 4%, #131415)); --panel: light-dark(#fff, color-mix(in srgb, var(--b) 6%, #1a1c1d)); --line: light-dark(color-mix(in srgb, var(--a) 10%, #e2e2e2), color-mix(in srgb, var(--b) 12%, #2b2e30));
+  --ink: light-dark(#17201c, #e6ece9); --dim: light-dark(#5a6862, #96a59e); --accent: light-dark(var(--a), var(--b)); --on-accent: light-dark(#fff, #10181a);
   --wire: light-dark(#7d8a84, #6d7b75);
-  --bad: light-dark(#b3261e, #ff8d82); --warn: light-dark(#8a5300, #f0b357); --good: light-dark(#0b6b53, #5fd0ad); }
+  --bad: light-dark(#b3261e, #ff8d82); --warn: light-dark(#8a5300, #f0b357); --good: var(--accent); }
 * { box-sizing: border-box; }
 body { margin: 0; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--ink); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -18,14 +18,19 @@ button { background: var(--panel); border: 1px solid var(--line); border-radius:
 button:hover { border-color: var(--dim); }
 button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-header { flex: none; background: var(--bg); border-bottom: 1px solid var(--line); padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+header { flex: none; background: var(--bg); border-bottom: 1px solid var(--line); padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 h1 { font-size: 18px; margin: 0; }
 #totals { color: var(--dim); flex: 1; min-width: 200px; }
 #totals b { color: var(--ink); font-variant-numeric: tabular-nums; }
-#link { font-size: 13px; color: var(--dim); }
-#link.off { color: var(--bad); font-weight: 600; }
-/* Chats tile the window as panels. Nothing here scrolls except the inside of a panel. */
-main { flex: 1; min-height: 0; padding: 12px; display: grid; gap: 12px; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 1), minmax(0, 1fr)); }
+#totals button { border-color: transparent; background: none; color: inherit; padding: 2px 5px; } #totals button:hover:not(:disabled) { border-color: var(--line); color: var(--ink); } #totals button:disabled { cursor: default; }
+#link.off, #offline { color: var(--bad); font-weight: 600; } #offline { font-size: 13px; } #offline:empty { display: none; }
+/* One small tab per chat; the picked chat fills the window. Nothing here scrolls except the tab strip and the inside of the chat. */
+#tabs { flex: none; display: flex; gap: 4px; padding: 8px 12px 0; overflow-x: auto; scrollbar-width: thin; } #tabs:empty { display: none; }
+.tab { flex: 0 1 200px; min-width: 110px; display: flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 13px; color: var(--dim); background: none; border-color: transparent; border-radius: 6px; }
+.tab:focus-visible { outline-offset: -2px; } .tab .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab[aria-selected=true] { background: var(--panel); border-color: var(--accent); color: var(--ink); font-weight: 600; } .tab.on .spin { display: block; }
+.tab.ready { background: var(--good); border-color: var(--good); color: var(--on-accent); font-weight: 600; } .tab.ready.failed { background: var(--bad); border-color: var(--bad); } .tab.ready .st { color: inherit; } .tab.ready[aria-selected=true] { outline: 2px solid var(--ink); outline-offset: -1px; }
+main { flex: 1; min-height: 0; padding: 8px 12px 12px; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .chat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .chat.on { border-color: color-mix(in srgb, var(--good) 55%, var(--line)); }
 .phead { display: flex; align-items: center; gap: 8px; padding: 10px 8px 0 14px; }
@@ -36,6 +41,7 @@ main { flex: 1; min-height: 0; padding: 12px; display: grid; gap: 12px; grid-tem
 .acts button:hover { color: var(--ink); border-color: var(--line); }
 .pstate { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--dim); padding: 2px 14px 0; white-space: nowrap; overflow: hidden; }
 .chat.on > .pstate .spin { display: block; }
+.said:empty { display: none !important; }
 .said { margin: 6px 14px 0; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; flex: none; }
 .facts { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin: 10px 14px; padding: 10px 0; border-block: 1px solid var(--line); font-size: 13px; }
 .facts > div { min-width: 0; } .facts dt { color: var(--dim); } .facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -46,7 +52,7 @@ main { flex: 1; min-height: 0; padding: 12px; display: grid; gap: 12px; grid-tem
 .skill { display: inline-block; margin-right: 8px; } .skill.active { color: var(--good); }
 .pbody { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px 10px; }
 .pbody h3 { font-size: 13px; color: var(--dim); font-weight: 600; margin: 4px 0; }
-.scroll { overflow-x: auto; padding: 2px 0 14px; } .chat:not(.team) .crew { display: none; }
+.scroll { overflow-x: auto; padding: 2px 0 14px; } .alone { font-size: 13px; color: var(--dim); margin: 0 0 8px; } .chat.team .alone { display: none; }
 .mini { list-style: none; margin: 0 0 8px; padding: 0; font-size: 13px; }
 .mini button { display: flex; align-items: center; gap: 7px; width: 100%; border: 0; border-radius: 4px; background: none; padding: 4px; padding-left: calc(4px + var(--depth) * 16px); text-align: left; white-space: nowrap; }
 .mini button:hover { background: var(--bg); } .mini b { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; } .mini .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--dim); } .mini .on .spin { display: block; }
@@ -54,14 +60,13 @@ main { flex: 1; min-height: 0; padding: 12px; display: grid; gap: 12px; grid-tem
 .tools { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
 .tools th { text-align: right; font-weight: 400; color: var(--dim); padding: 3px 0 3px 10px; } .tools td { text-align: right; padding: 3px 0 3px 10px; white-space: nowrap; vertical-align: top; }
 .tools th:first-child, .tools td:first-child { text-align: left; padding-left: 0; white-space: normal; overflow-wrap: anywhere; width: 60%; } .tools small { display: block; font-size: 12px; color: var(--dim); } .tools .bad { color: var(--bad); font-weight: 600; }
-.chat:not(.solo) .recent { display: none; }
+.steps { list-style: none; margin: 0 0 10px; padding: 0; font-size: 13px; } .steps li { padding: 2px 0; overflow-wrap: anywhere; } .steps li::before { content: "○"; display: inline-block; width: 20px; } .steps .completed { color: var(--dim); } .steps .completed::before { content: "✓"; color: var(--good); } .steps .in_progress { font-weight: 600; } .steps .in_progress::before { content: "▶"; color: var(--good); }
 .feed { list-style: none; margin: 0; padding: 0; font-size: 13px; }
 .feed li { display: grid; grid-template-columns: 44px 1fr; gap: 8px; padding: 4px 0; overflow-wrap: anywhere; } .feed time { color: var(--dim); font-variant-numeric: tabular-nums; }
 .feed .error { color: var(--bad); } .feed .tool { color: var(--dim); } .feed .told { font-weight: 600; }
 
-footer { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 6px 12px; border-top: 1px solid var(--line); background: var(--bg); position: relative; z-index: 3; }
-#pager { display: flex; gap: 4px; align-items: center; font-size: 13px; color: var(--dim); } #pager button { padding: 3px 10px; font-size: 13px; } #pager [aria-current] { border-color: var(--accent); color: var(--accent); font-weight: 600; } #pager .live::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--good); margin-left: 6px; vertical-align: middle; }
-#usageBtn { white-space: nowrap; grid-column: 2; } #usageBtn .arrow { display: inline-block; transition: transform .25s; } #usageBtn[aria-expanded=true] .arrow { transform: rotate(180deg); }
+footer { flex: none; display: flex; justify-content: center; padding: 6px 12px; border-top: 1px solid var(--line); background: var(--bg); position: relative; z-index: 3; }
+#usageBtn { white-space: nowrap; } #usageBtn .arrow { display: inline-block; transition: transform .25s; } #usageBtn[aria-expanded=true] .arrow { transform: rotate(180deg); }
 #usage { position: absolute; bottom: 100%; left: 50%; width: min(560px, calc(100vw - 24px)); transform: translate(-50%, 102%); visibility: hidden; transition: transform .28s ease-out, visibility 0s .28s; z-index: -1; background: var(--panel); border: 1px solid var(--line); border-bottom: 0; border-radius: 12px 12px 0 0; padding: 16px 20px 18px; box-shadow: 0 -8px 30px rgb(0 0 0 / .25); max-height: 70vh; overflow: auto; }
 #usage.open { transform: translate(-50%, 0); visibility: visible; transition: transform .28s ease-out; }
 #usage h2 { font-size: 16px; margin: 0 0 12px; } #usage .limit { margin-bottom: 14px; } #usage .limit div { display: flex; justify-content: space-between; gap: 12px; } #usage .meter { height: 9px; border-radius: 5px; }
@@ -106,38 +111,41 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 dialog h2 { font-size: 17px; margin: 0 0 12px; overflow-wrap: anywhere; }
 label { display: block; font-size: 13px; color: var(--dim); margin: 12px 0 4px; }
 label.check { display: flex; gap: 8px; align-items: center; color: var(--ink); }
-input:not([type=checkbox]), select, textarea { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+input:not([type=checkbox], [type=radio]), select, textarea { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
 .row { display: flex; gap: 12px; } .row > div { flex: 1; min-width: 0; }
+.set { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--line); } .set > b { width: 120px; } .set > span { flex: 1; min-width: 120px; } .set .err { flex-basis: 100%; margin: 0; min-height: 0; } .set .err:empty { display: none; }
+.picks { flex: 1; display: flex; flex-wrap: wrap; gap: 8px; } .picks label { display: flex; align-items: center; gap: 7px; margin: 0; padding: 5px 10px; font-size: 14px; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.picks label:hover { border-color: var(--dim); } .picks label:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); } .picks label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; } .picks input { position: absolute; opacity: 0; pointer-events: none; } .picks i { width: 14px; height: 14px; border-radius: 50%; }
 .pair { display: flex; gap: 8px; } .pair select { flex: 1; min-width: 0; } .pair button { white-space: nowrap; }
 #help h3 { font-size: 14px; margin: 18px 0 6px; } #help dl { margin: 0; display: grid; grid-template-columns: 130px 1fr; gap: 6px 14px; font-size: 14px; } #help dt { font-weight: 600; } #help dd { margin: 0; } #help p { margin: 0; font-size: 14px; }
 .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 .err { color: var(--bad); font-size: 13px; min-height: 1.4em; margin-top: 8px; }
 #picks { max-height: 300px; overflow: auto; margin-top: 12px; }
-#picks button { width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 9px 4px; }
-#picks small { color: var(--dim); display: block; overflow-wrap: anywhere; }
+#picks button, #listRows button { width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 9px 4px; }
+#picks small, #listRows small { color: var(--dim); display: block; overflow-wrap: anywhere; }
 #dTask { background: var(--bg); border-radius: 6px; padding: 10px 12px; margin-top: 12px; font-size: 14px; max-height: 180px; overflow: auto; overflow-wrap: anywhere; } #dTask b { display: block; }
 #log { list-style: none; margin: 14px 0 0; padding: 0; font-size: 13px; }
 #log li { padding: 7px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 74px 60px 1fr; gap: 8px; overflow-wrap: anywhere; }
 #log span { color: var(--dim); font-variant-numeric: tabular-nums; } #log li > * { min-width: 0; } #log .error { color: var(--bad); }
-@media (max-width: 900px) { #totals { order: 5; flex-basis: 100%; } #link { margin-left: auto; } }
-@media (max-width: 600px) { header { padding-inline: 14px; } footer { grid-template-columns: 1fr auto; } #pager { overflow-x: auto; min-width: 0; } #help dl { grid-template-columns: 1fr; gap: 0; } #help dd { margin-bottom: 8px; } .row { flex-direction: column; gap: 0; } }
+@media (max-width: 900px) { #totals { order: 5; flex-basis: 100%; } }
+@media (max-width: 600px) { header { padding-inline: 14px; } #help dl { grid-template-columns: 1fr; gap: 0; } #help dd { margin-bottom: 8px; } .row { flex-direction: column; gap: 0; } }
 </style>
 </head>
 <body>
 <header>
   <h1>Vision Control</h1>
-  <div id="totals"></div>
-  <span id="link" role="status">Connecting</span>
-  <button id="helpBtn">Help</button>
+  <div id="totals"><button data-group="working"><b>0</b> working</button><button data-group="attention"><b>0</b> need attention</button><button data-group="idle"><b>0</b> idle</button><button data-group="finished"><b>0</b> finished</button></div>
+  <span id="offline" role="status"></span>
+  <button id="settingsBtn">Settings</button>
   <button id="plugBtn">Plug in a chat</button>
   <button id="launchBtn" class="main">Launch agent</button>
 </header>
+<div id="tabs" role="tablist" aria-label="Chats"></div>
 <main id="board"></main>
 <footer>
   <div class="clip"><section id="usage" aria-label="Usage limits" inert>
     <h2>Usage limits</h2><div id="limits"></div><div class="err" role="alert"></div><small id="usageAge"></small>
   </section></div>
-  <nav id="pager" aria-label="Pages of chats"></nav>
   <button id="usageBtn" aria-expanded="false" aria-controls="usage"><span class="arrow">▲</span> Usage limits</button>
 </footer>
 
@@ -150,13 +158,29 @@ input:not([type=checkbox]), select, textarea { width: 100%; background: var(--bg
   <div class="foot"><button data-close>Close</button><button class="main" id="plugGo">Plug in</button></div>
 </dialog>
 
+<dialog id="settings">
+  <h2>Settings</h2>
+  <div class="set"><b>Connection</b><span id="link">Connecting</span></div>
+  <div class="set"><b>Notifications</b><span id="bellSays"></span><button id="bellTest">Send a test</button><button id="bell"></button><div class="err" role="alert"></div></div>
+  <div class="set"><b id="colorName">Color</b><div class="picks" id="colors" role="radiogroup" aria-labelledby="colorName"></div></div>
+  <div class="set"><b id="modeName">Appearance</b><div class="picks" id="modes" role="radiogroup" aria-labelledby="modeName"></div></div>
+  <div class="set"><b>Help</b><span>What everything on the board means</span><button id="helpBtn">Open help</button></div>
+  <div class="foot"><button class="main" data-close>Done</button></div>
+</dialog>
+
+<dialog id="list">
+  <h2></h2>
+  <div id="listRows"></div>
+  <div class="foot"><button data-close>Close</button></div>
+</dialog>
+
 <dialog id="launch">
   <h2>Launch agent</h2>
   <form id="launchForm">
     <label for="task">Task</label><textarea id="task" name="prompt" rows="5" required></textarea>
     <div class="row">
       <div><label for="lname">Name (optional)</label><input id="lname" name="name" autocomplete="off"></div>
-      <div><label for="lparent">Attach to chat</label><select id="lparent" name="parentId"></select></div>
+      <div id="lparentBox"><label for="lparent">Attach to chat</label><select id="lparent" name="parentId"></select></div>
     </div>
     <label for="lfolder">Folder it works in</label>
     <div class="pair"><select id="lfolder" name="cwd" required></select><button type="button" id="otherBtn">Other folder</button></div>
@@ -176,21 +200,27 @@ input:not([type=checkbox]), select, textarea { width: 100%; background: var(--bg
   <h3>Buttons</h3>
   <dl>
     <dt>Plug in a chat</dt><dd>Adds an existing chat to the board so you can watch it. Open and recent chats appear on their own.</dd>
-    <dt>Unplug</dt><dd>Takes a chat off the board. The chat keeps running, and you can plug it back in any time.</dd>
+    <dt>Remove tab</dt><dd>Takes a chat off the board. The chat keeps running, and you can bring it back any time with Plug in a chat.</dd>
     <dt>Launch agent</dt><dd>Starts a new Claude agent on a task you write. It works by itself in the folder you choose.</dd>
-    <dt>Add agent</dt><dd>Same as Launch agent, but shown under that chat and set to its folder. It does not send its answer to the chat.</dd>
+    <dt>Add agent</dt><dd>Starts an agent under the chat whose tab is open, set to its folder. It does not send its answer to the chat.</dd>
     <dt>Stop agent</dt><dd>Ends an agent you launched here. Click the agent's box to find it.</dd>
-    <dt>Expand</dt><dd>Makes one chat fill the window and shows its recent activity. Click Shrink to see them all again.</dd>
+    <dt>Tabs</dt><dd>Each chat has a tab. Click one to see that chat, or use the arrow keys. A spinner means it or one of its agents is working. ▲ or ✕ means one needs a look.</dd>
+    <dt>Settings</dt><dd>Connection status, notifications, colors, light or dark, and this help.</dd>
+    <dt>Notifications</dt><dd>Turn on in Settings to get a computer notification when a chat finishes, meaning Claude and the helpers it started have all stopped. Works while this window is open or minimized.</dd>
+    <dt>Lit-up tab</dt><dd>That chat finished and you haven't opened it yet. Red means it ended with an error.</dd>
+    <dt>Counts at the top</dt><dd>Click one, such as finished, to list those chats and agents. Click a name for its full steps.</dd>
     <dt>Usage limits</dt><dd>Slides up to show how much of your Claude plan is used and when it resets. Checking uses no tokens.</dd>
     <dt>Any box</dt><dd>Click it to see who gave it its task, the full instructions, each step, failures and tokens. Click anywhere outside to close it.</dd>
   </dl>
-  <h3>In each panel</h3>
+  <h3>In each chat</h3>
   <dl>
+    <dt>Step</dt><dd>What the chat is working on, from its own task list. Not every chat keeps one.</dd>
+    <dt>Update</dt><dd>The last thing Claude said about its work. Now is the exact action it is running.</dd>
     <dt>Tokens used</dt><dd>Everything this chat and its agents have used. New tokens are fresh text read and written. Cached tokens are earlier text read again, which costs much less.</dd>
     <dt>Context window</dt><dd>How full the chat's memory is right now. Near the end, Claude compacts the chat into a summary to make room.</dd>
     <dt>Compacted</dt><dd>How many times that happened. Details can get lost each time, so it may help to remind Claude of what matters.</dd>
     <dt>Failures</dt><dd>Tool calls that went wrong, by tool. Point at them to see why. A few are normal.</dd>
-    <dt>Slowest step</dt><dd>The longest single tool call, which can include waiting for you to allow it. The Tools table in the panel lists them all.</dd>
+    <dt>Slowest step</dt><dd>The longest single tool call, which can include waiting for you to allow it. The Tools table lists them all.</dd>
     <dt>Skills</dt><dd>Skills the chat or its agents have used. Green means in use right now.</dd>
   </dl>
   <h3>The chart</h3>
@@ -233,6 +263,14 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const LABEL = { working: 'Working', starting: 'Starting', stuck: '▲ Stuck?', error: '✕ Error', idle: '● Idle', done: '✓ Done', stopped: '■ Stopped' };
 const OVER = new Set(['done', 'stopped']);
+// Your look: each color is a pair, for light and dark. Red and amber are left out because they mean trouble.
+const COLORS = { green: ['#0b6b53', '#5fd0ad'], blue: ['#1f5fa8', '#74b4f2'], purple: ['#6b46b0', '#b99cf0'], pink: ['#a83268', '#f09ac0'], gray: ['#4a5560', '#b4c0ca'] };
+const look = { color: COLORS[localStorage.color] ? localStorage.color : 'green', mode: ['light', 'dark'].includes(localStorage.mode) ? localStorage.mode : 'system' };
+function applyLook() {
+  const s = document.documentElement.style, [a, b] = COLORS[look.color];
+  s.setProperty('--a', a); s.setProperty('--b', b); s.colorScheme = look.mode === 'system' ? 'light dark' : look.mode;
+}
+applyLook();
 let state = { at: 0, agents: [], available: [] }, lastMsg = 0, skew = 0, source, openId = null;
 
 const ago = (t) => { if (!t) return ''; const s = Math.max(0, Math.round((Date.now() - skew - t) / 1000));
@@ -258,13 +296,14 @@ function connect() {
   };
 }
 let lastTry = 0;
+const opened = Date.now();
 setInterval(() => {
   const quiet = Date.now() - lastMsg;
   if (quiet > 6000 && Date.now() - lastTry > 6000) connect();
   const off = quiet > 6000, el = $('#link');
   el.className = off ? 'off' : '';
   const text = off ? (lastMsg ? `Not live. Last update ${Math.round(quiet / 1000)}s ago, reconnecting` : 'Cannot reach the server, retrying') : 'Live';
-  if (el.textContent !== text) el.textContent = text;
+  setText(el, text); setText($('#offline'), off && Date.now() - opened > 6000 ? text : ''); // the header only speaks up when something is wrong
 }, 1000);
 
 // ---------- board ----------
@@ -313,7 +352,7 @@ function drawNode(n, t) {
     n.className = 'node' + (a.status === 'working' || a.status === 'starting' ? ' on' : '') + (OVER.has(a.status) ? ' over' : '');
     if (t.hue) n.style.setProperty('--hue', t.hue);
     setText(q('.name'), a.name);
-    setText(q('.now'), a.report || a.now || (a.status === 'starting' ? 'Getting ready' : ''));
+    setText(q('.now'), a.report || (BUSY.has(a.status) && a.plan.find((x) => x.status === 'in_progress')?.text) || a.now || (a.status === 'starting' ? 'Getting ready' : ''));
     q('.st').className = `st ${a.status}`; setText(q('.st'), LABEL[a.status] || a.status);
     setText(q('.side'), ago(a.lastAt));
     setText(q('.stale'), stale ? `Last known info. ${stale}` : '');
@@ -336,18 +375,45 @@ function fit(sec) {
   if (tree._zoom !== zoom) { tree._zoom = zoom; tree.style.zoom = zoom; }
 }
 addEventListener('resize', () => render());
-let page = 0, solo = null;   // which page of panels is showing, and which chat (if any) is expanded
+let picked = null;   // the chat whose tab is open
+function pick(id) {
+  picked = id; unseen.delete(id); render();
+  [...$('#tabs').children].find((t) => t.dataset.key === id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function makeTab(id) {
+  const b = document.createElement('button');
+  b.className = 'tab'; b.id = 'tab-' + id; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'chat-' + id);
+  b.innerHTML = '<span class="spin"></span><span class="st"></span><span class="label"></span>';
+  b.onclick = () => pick(id);
+  return b;
+}
+// A tab speaks for the whole team: trouble anywhere shows first, then work in progress, then the chat's own status.
+function drawTab(b, c) {
+  const ready = unseen.has(c.id), failed = c.a.status === 'error';
+  b.classList.toggle('ready', ready); b.classList.toggle('failed', ready && failed);
+  const s = ready ? (failed ? 'error' : 'done') : ['error', 'stuck'].find((k) => c.team.some((x) => x.status === k)) || (c.on ? 'working' : c.a.status), on = s === 'working';
+  b.classList.toggle('on', on);
+  $('.st', b).className = `st ${s}`; setText($('.st', b), on ? '' : (LABEL[s] || '')[0] || '');
+  setText($('.label', b), c.a.name); b.title = `${c.a.name}\n${LABEL[s] || s}`;
+  b.setAttribute('aria-selected', c.id === picked); b.tabIndex = c.id === picked ? 0 : -1;
+}
+$('#tabs').onkeydown = (e) => {
+  const all = [...e.currentTarget.children], i = all.indexOf(document.activeElement), n = all.length;
+  const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+  if (i < 0 || to === undefined) return;
+  e.preventDefault(); pick(all[to].dataset.key); all[to].focus();
+};
 function makeChat(id) {
-  const s = document.createElement('section'); s.className = 'chat';
-  s.innerHTML = `<div class="phead"><button class="title"></button><div class="acts"><button class="add">Add agent</button><button class="big"></button><button class="hide">Unplug</button></div></div>
+  const s = document.createElement('section'); s.className = 'chat'; s.id = 'chat-' + id;
+  s.setAttribute('role', 'tabpanel'); s.setAttribute('aria-labelledby', 'tab-' + id);
+  s.innerHTML = `<div class="phead"><button class="title"></button><div class="acts"><button class="add">Add agent</button><button class="hide">Remove tab</button></div></div>
     <div class="pstate"><span class="spin"></span><span class="st"></span><span class="meta"></span></div>
-    <p class="said told"></p><p class="said doing"></p>
+    <p class="said told"></p><p class="said step"></p><p class="said update"></p><p class="said doing"></p>
     <dl class="facts"><div><dt>Tokens used</dt><dd class="tok"></dd></div><div><dt>Context window</dt><dd class="ctx"></dd><span class="meter"><i></i></span></div><div class="inline"><dt>Skills</dt><dd class="skills"></dd></div><div class="inline"><dt>Agents</dt><dd class="agents"></dd></div><div class="inline"><dt>Failures</dt><dd class="fails"></dd></div><div class="inline"><dt>Slowest step</dt><dd class="slow"></dd></div></dl>
-    <div class="pbody" tabindex="0"><div class="crew"><h3>Agents</h3><ul class="mini"></ul><div class="scroll"><div class="tree"></div></div></div><div class="recent"><h3>Recent activity</h3><ul class="feed"></ul></div><div class="gear"><h3>Tools</h3><table class="tools"></table></div></div>`;
+    <div class="pbody" tabindex="0"><div class="crew"><h3>Agents</h3><p class="alone">No helpers. The main agent is doing this work itself.</p><ul class="mini"></ul><div class="scroll"><div class="tree"></div></div></div><div class="plan"><h3>Steps</h3><ul class="steps"></ul></div><div class="recent"><h3>Recent activity</h3><ul class="feed"></ul></div><div class="gear"><h3>Tools</h3><table class="tools"></table></div></div>`;
   $('.title', s).onclick = () => openDetail(id);
   $('.add', s).onclick = () => openLaunch(id);
-  $('.big', s).onclick = () => { solo = solo === id ? null : id; render(); };
-  $('.hide', s).onclick = () => { if (solo === id) solo = null; api('/api/hide', { id }).catch((e) => alert(e.message)); };
+  $('.hide', s).onclick = () => { api('/api/hide', { id }).catch((e) => alert(e.message)); };
   return s;
 }
 const time = (ms) => ms < 950 ? `${Math.round(ms)}ms` : ms < 59_500 ? `${(ms / 1000).toFixed(ms < 9950 ? 1 : 0)}s` : `${Math.floor(Math.round(ms / 1000) / 60)}m ${Math.round(ms / 1000) % 60}s`;
@@ -374,19 +440,20 @@ function drawTools(sec, c) {
 function drawMini(ul, c, crew) {
   const by = new Map(c.team.map((x) => [x.id, x]));
   const depth = (x) => { let d = 0; for (x = by.get(x.parentId); x && x.id !== c.id && d < 6; x = by.get(x.parentId)) d++; return d; };
-  const recent = new Set(crew.filter((x) => OVER.has(x.status)).sort((x, y) => y.lastAt - x.lastAt).slice(0, 4));
+  const key = 'mini:' + c.id, open = unfolded.has(key);
+  const recent = new Set(crew.filter((x) => OVER.has(x.status)).sort((x, y) => y.lastAt - x.lastAt).slice(0, open ? undefined : 4));
   // Branches with someone still running come first; helpers stay under whoever started them.
   const top = (x) => { while (by.has(x.parentId) && x.parentId !== c.id) x = by.get(x.parentId); return x.id; };
   const live = new Set(crew.filter((x) => !OVER.has(x.status)).map(top));
   const list = crew.filter((x) => !OVER.has(x.status) || recent.has(x)).sort((x, y) => live.has(top(y)) - live.has(top(x))), more = crew.length - list.length;
-  sync(ul, [...list.map((x) => x.id), ...(more ? ['more'] : [])], (id) => {
+  sync(ul, [...list.map((x) => x.id), ...(more || (open && recent.size > 4) ? ['more'] : [])], (id) => {
     const li = document.createElement('li'); li.innerHTML = '<button><span class="spin"></span><span class="st"></span><b></b><span class="what"></span></button>';
-    li.firstChild.onclick = () => id === 'more' ? $('.big', ul.closest('.chat')).click() : openDetail(id);
+    li.firstChild.onclick = () => { if (id !== 'more') return openDetail(id); if (!unfolded.delete(key)) unfolded.add(key); render(); };
     return li;
   });
   for (const li of ul.children) {
     const b = li.firstChild, x = by.get(li.dataset.key);
-    if (!x) { setText($('.what', b), `and ${more} more finished. Expand to see the chart`); continue; }
+    if (!x) { setText($('.what', b), more ? `Show ${more} more finished` : 'Show fewer'); continue; }
     const on = x.status === 'working' || x.status === 'starting';
     b.className = on ? 'on' : ''; b.style.setProperty('--depth', depth(x));
     $('.st', b).className = `st ${x.status}`; setText($('.st', b), on ? '' : LABEL[x.status]);
@@ -397,12 +464,16 @@ const level = (p) => p >= 90 ? ' full' : p >= 75 ? ' high' : '';
 function drawChat(sec, c) {
   const a = c.a, q = (x) => $(x, sec), sum = (f) => c.team.reduce((t, x) => t + f(x.tokens), 0);
   sec.classList.toggle('on', a.status === 'working' || a.status === 'starting');
-  sec.classList.toggle('solo', solo === c.id);
   sec.classList.toggle('team', c.team.length > 1);
   setText(q('.title'), a.name); q('.title').title = a.name;
   q('.pstate .st').className = `st ${a.status}`; setText(q('.pstate .st'), LABEL[a.status] || a.status);
   setText(q('.meta'), [a.folder, modelName(a.model), ago(a.lastAt)].filter(Boolean).join(', '));
   setHTML(q('.told'), a.told.text ? `<b>${esc(a.told.from || 'You')}:</b> ${esc(a.told.text)}` : '');
+  const resting = OVER.has(a.status) || a.status === 'idle', at = a.plan.findIndex((x) => x.status === 'in_progress');
+  setHTML(q('.step'), !resting && at >= 0 ? `<b>Step ${at + 1} of ${a.plan.length}:</b> ${esc(a.plan[at].text)}` : '');
+  setHTML(q('.update'), !resting && a.saying ? `<b>Update:</b> ${esc(a.saying)}` : '');
+  q('.plan').hidden = !a.plan.length;
+  setHTML(q('.steps'), a.plan.map((x) => `<li class="${esc(x.status)}">${esc(x.text)}</li>`).join(''));
   const doing = OVER.has(a.status) || a.status === 'idle' ? '' : a.now;
   setHTML(q('.doing'), a.readError ? `<span class="stale">Last known info. ${esc(a.readError)}</span>` : doing ? `<b>Now:</b> ${esc(doing)}` : '');
   setHTML(q('.tok'), `${num(sum((t) => t.in + t.out + t.cacheWrite))} new <small>and ${num(sum((t) => t.cacheRead))} cached</small>`);
@@ -419,13 +490,11 @@ function drawChat(sec, c) {
   setHTML(q('.skills'), [...skills].sort((x, y) => y[1] - x[1]).map(([k, on]) => `<span class="skill${on ? ' active' : ''}" title="${esc(k)}">${esc(k.split(':').at(-1))}${on ? ' (in use)' : ''}</span>`).join('') || '<small>None used</small>');
   const crew = c.team.slice(1), busy = crew.filter((x) => !OVER.has(x.status)).length;
   setHTML(q('.agents'), crew.length ? `${busy} running <small>of ${crew.length}</small>` : '<small>None</small>');
-  setText(q('.big'), solo === c.id ? 'Shrink' : 'Expand');
   setHTML(q('.feed'), a.events.slice().reverse().map((e) => `<li><time>${new Date(e.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}</time><span class="${e.kind}">${esc(e.text)}</span></li>`).join(''));
-  if (!crew.length) return;
-  // The full chart needs space. Smaller panels list the same agents instead: running ones, then the latest finished.
+  // The full chart needs space. Smaller windows list the same agents instead: running ones, then the latest finished.
   const roomy = sec.clientHeight >= 540 && sec.clientWidth >= 480;
   sec.classList.toggle('roomy', roomy);
-  if (!roomy) return drawMini(q('.mini'), c, crew);
+  if (!roomy) return drawMini(q('.mini'), c, crew.length ? crew : [a]);
   drawNodes(q('.tree'), [c.tree()]);
   fit(sec);
   // Still too wide? Start scrolled to the middle, where the main chat is.
@@ -453,29 +522,99 @@ function render() {
     return { key: a.id, a, hue, kids: list };
   };
   const all = (a, d = 0) => [a, ...(d > 8 ? [] : (kids.get(a.id) || []).flatMap((k) => all(k, d + 1)))];
-  // Open chats first in the order they were started, then finished ones by date, so panels stay put while you read them.
+  // Open chats first in the order they were started, then finished ones by date, so tabs stay put.
   const chats = roots.map((a) => { const team = all(a); return { id: a.id, a, team, tree: () => tree(a), open: team.some((x) => !OVER.has(x.status)), on: team.some((x) => x.status === 'working' || x.status === 'starting') }; })
     .sort((x, y) => y.open - x.open || (x.open ? x.a.firstAt - y.a.firstAt : y.a.lastAt - x.a.lastAt) || x.id.localeCompare(y.id));
 
   const board = $('#board');
-  if (solo && !byId.has(solo)) solo = null;
-  const maxCols = Math.min(3, Math.max(1, Math.floor(board.clientWidth / 400))), maxRows = Math.min(2, Math.max(1, Math.floor(board.clientHeight / 330)));
-  const per = maxCols * maxRows, pages = Math.max(1, Math.ceil(chats.length / per));
-  page = Math.min(page, pages - 1);
-  const shown = solo ? chats.filter((c) => c.id === solo) : chats.slice(page * per, page * per + per);
-  const cols = Math.min(maxCols, pages > 1 && !solo ? maxCols : shown.length || 1);
-  board.style.setProperty('--cols', cols);
-  board.style.setProperty('--rows', pages > 1 && !solo ? maxRows : Math.ceil(shown.length / cols) || 1);
+  if (!chats.some((c) => c.id === picked)) picked = chats[0]?.id ?? null;
+  const shown = chats.filter((c) => c.id === picked);
+  sync($('#tabs'), chats.map((c) => c.id), makeTab);
+  checkFinished(chats);
+  chats.forEach((c, i) => drawTab($('#tabs').children[i], c));
   if (!chats.length) { if (!$('.empty')) board.innerHTML = '<p class="empty">No active chats. Plug in a chat to watch it here, or launch a new agent.</p>'; }
   else { $('.empty')?.remove(); sync(board, shown.map((c) => c.id), makeChat); }
   for (const c of shown) {
     try { drawChat([...board.children].find((el) => el.dataset.key === c.id), c); }
-    catch (e) { console.error(e); } // one broken panel keeps its old content; the rest still update
+    catch (e) { console.error(e); } // a broken chat keeps its old content; the tabs still update
   }
-  setHTML($('#pager'), pages > 1 && !solo ? Array.from({ length: pages }, (_, i) => `<button data-page="${i}" aria-label="Page ${i + 1}"${i === page ? ' aria-current="page"' : ''}${chats.slice(i * per, i * per + per).some((c) => c.on) ? ' class="live"' : ''}>${i + 1}</button>`).join('') : '');
-  const n = (...s) => state.agents.filter((a) => s.includes(a.status)).length;
-  setHTML($('#totals'), `<b>${n('working', 'starting')}</b> working, <b>${n('stuck', 'error')}</b> need attention, <b>${n('idle')}</b> idle, <b>${n('done', 'stopped')}</b> finished`);
+  for (const b of $('#totals').children) { const n = inGroup(b.dataset.group).length; setText(b.firstChild, String(n)); b.disabled = !n; }
+  drawList();
 }
+
+// ---------- finished chats: light up the tab and notify ----------
+const unseen = new Set(), watched = new Map();
+const BUSY = new Set(['working', 'starting', 'stuck']);
+function checkFinished(chats) {
+  for (const c of chats) {
+    if (!watched.has(c.id)) watched.set(c.id, { worked: false, restAt: 0 });
+    const w = watched.get(c.id), main = BUSY.has(c.a.status);
+    if (main) { if (!w.worked && w.seenIdle) w.since = state.at; w.worked = true; unseen.delete(c.id); }
+    else w.seenIdle = true;
+    // While its own helpers run, the chat is only waiting and will carry on by itself.
+    if (main || c.team.some((x) => x.isSub && (x.status === 'working' || x.status === 'starting'))) { w.restAt = 0; continue; }
+    if (!w.worked) continue;
+    w.restAt ||= state.at;
+    if (state.at - w.restAt < 3000) continue; // short gaps between turns don't count
+    w.worked = false; w.restAt = 0;
+    if (state.at - Math.max(...c.team.map((x) => x.lastAt)) > 120_000) continue; // old work, seen while a log was first being read
+    unseen.add(c.id); notify(c, w.since ? state.at - w.since : 0); w.since = 0;
+  }
+}
+const canNotify = () => 'Notification' in window && Notification.permission === 'granted' && localStorage.notify === 'on';
+// The app's eye in your chosen color. For notifications it gets a tick, or turns red with a cross. They need a real picture, not an SVG.
+function eye(failed, size = 256, badge = true) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'), color = failed ? '#ff8d82' : COLORS[look.color][1]; g.scale(size / 64, size / 64);
+  g.fillStyle = '#141917'; g.beginPath(); g.roundRect(0, 0, 64, 64, 13); g.fill();
+  g.strokeStyle = g.fillStyle = color; g.lineWidth = 5; g.stroke(new Path2D('M9 32C20 14 44 14 55 32 44 50 20 50 9 32Z')); g.fill(new Path2D('M24 32a8 8 0 1 0 16 0a8 8 0 1 0-16 0'));
+  if (!badge) return c.toDataURL();
+  g.beginPath(); g.arc(50, 50, 13, 0, 7); g.fill(); g.strokeStyle = '#141917'; g.lineWidth = 3.5; g.lineCap = g.lineJoin = 'round';
+  g.stroke(new Path2D(failed ? 'M45.5 45.5L54.5 54.5M54.5 45.5L45.5 54.5' : 'M44 50.5L48.5 55L56.5 46'));
+  return c.toDataURL();
+}
+const span = (ms) => { const m = Math.round(ms / 60000); return ms < 60_000 ? `${Math.round(ms / 1000)}s` : m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`; };
+function notify(c, took) {
+  if (!canNotify()) return;
+  const a = c.a, failed = a.status === 'error', helpers = c.team.filter((x) => x.isSub).length;
+  const facts = [a.folder, took && `took ${span(took)}`, helpers && `${helpers} helper${helpers === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
+  try {
+    const n = new Notification(`${failed ? 'Hit an error' : 'Finished'}: ${a.name}`, { icon: eye(failed), body: [facts, (a.saying || a.now).replace(/[*`#]+/g, '').slice(0, 160)].filter(Boolean).join('\n'), tag: a.id, renotify: true });
+    n.onclick = () => { window.focus(); pick(a.id); n.close(); };
+  } catch (e) { console.error(e); }
+}
+function drawBell() { const on = canNotify(); setText($('#bellSays'), on ? 'On. You hear when a chat finishes' : 'Off'); setText($('#bell'), on ? 'Turn off' : 'Turn on'); $('#bellTest').hidden = !on; fail($('#settings'), ''); }
+const testBell = () => new Notification('Notifications are on', { icon: eye(false), body: 'Vision Control will tell you here when a chat finishes.' });
+$('#bell').onclick = async () => {
+  if (canNotify()) localStorage.notify = 'off';
+  else {
+    if (!('Notification' in window) || await Notification.requestPermission() !== 'granted') return fail($('#settings'), 'Notifications are blocked for this window. Allow them in its site settings, then try again.');
+    localStorage.notify = 'on';
+    testBell();
+  }
+  drawBell();
+};
+$('#bellTest').onclick = testBell;
+// Clicking anywhere in the window means you have seen the open chat.
+addEventListener('pointerdown', () => { if (unseen.delete(picked)) render(); });
+
+// ---------- the counts at the top open a list of who they count ----------
+const GROUPS = { working: ['Working', 'working', 'starting'], attention: ['Need attention', 'stuck', 'error'], idle: ['Idle', 'idle'], finished: ['Finished', 'done', 'stopped'] };
+const inGroup = (g) => state.agents.filter((a) => GROUPS[g].slice(1).includes(a.status));
+let listing = null;
+function drawList() {
+  if (!listing) return;
+  const chatName = (a) => a.isSub ? state.agents.find((x) => x.id === a.id.split('/')[0])?.name : '';
+  const rows = inGroup(listing).sort((x, y) => y.lastAt - x.lastAt), by = new Map(rows.map((a) => [a.id, a]));
+  setText($('#list h2'), `${GROUPS[listing][0]} (${rows.length})`);
+  sync($('#listRows'), [...by.keys()], (id) => { const b = document.createElement('button'); b.onclick = () => openDetail(id); return b; });
+  for (const b of $('#listRows').children) {
+    const a = by.get(b.dataset.key), from = chatName(a);
+    setHTML(b, `<span class="st ${a.status}">${LABEL[a.status]}</span> ${esc(a.name)}<small>${[from && 'In ' + esc(from), ago(a.lastAt)].filter(Boolean).join(', ')}</small><small>${esc((a.report || a.now).slice(0, 200))}</small>`);
+  }
+}
+$('#totals').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; listing = b.dataset.group; drawList(); $('#list').showModal(); $('#list').scrollTop = 0; };
+$('#list').onclose = () => { listing = null; };
 
 // ---------- dialogs ----------
 // Every pop-up gets an X that stays in view, and closes when you click anywhere outside it.
@@ -503,8 +642,6 @@ $('#plugId').onkeydown = (e) => { if (e.key === 'Enter') plug(e.target.value); }
 $('#plugGo').onclick = () => plug($('#plugId').value);
 $('#picks').onclick = (e) => { const b = e.target.closest('button'); if (b) plug(b.dataset.id); };
 
-$('#pager').onclick = (e) => { const b = e.target.closest('button'); if (b) { page = Number(b.dataset.page); render(); } };
-
 // ---------- usage limits: only checked while the panel is open ----------
 const until = (t) => { const m = Math.max(0, Math.round((t - Date.now()) / 60000)), d = Math.floor(m / 1440), h = Math.floor(m / 60) % 24; return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m}m`; };
 let usage = null, usageTimer;
@@ -527,6 +664,26 @@ function toggleUsage(open) {
 }
 $('#usageBtn').onclick = () => toggleUsage(!$('#usage').classList.contains('open'));
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) toggleUsage(false); });
+
+// ---------- settings: remembered in this window ----------
+$('#settingsBtn').onclick = () => { drawBell(); $('#settings').showModal(); };
+function choices(box, name, options) {
+  box.innerHTML = Object.entries(options).map(([k, html]) => `<label><input type="radio" name="${name}" value="${k}"${look[name] === k ? ' checked' : ''}>${html}</label>`).join('');
+  box.onchange = (e) => { look[name] = localStorage[name] = e.target.value; applyLook(); paintIcon(); };
+}
+// The window's icon follows your color, and so does the Desktop shortcut if the app has one.
+let painting = Promise.resolve();
+function paintIcon() {
+  const color = look.color;
+  $('link[rel=icon]').href = eye(false, 64, false);
+  if (localStorage.iconColor === color) return;
+  const images = [16, 32, 48, 256].map((s) => eye(false, s, false).split(',')[1]);
+  // One at a time, so quick clicks can't finish in the wrong order. The icon is only a nicety: if it fails, try again next time.
+  painting = painting.then(async () => { if (color === look.color && (await api('/api/icon', { color, images })).changed) localStorage.iconColor = color; }).catch((e) => console.error(e));
+}
+paintIcon();
+choices($('#colors'), 'color', Object.fromEntries(Object.entries(COLORS).map(([k, [a, b]]) => [k, `<i style="background:light-dark(${a}, ${b})"></i>${k[0].toUpperCase()}${k.slice(1)}`])));
+choices($('#modes'), 'mode', { system: 'Match Windows', light: 'Light', dark: 'Dark' });
 
 $('#helpBtn').onclick = () => { $('#help').showModal(); $('#help').scrollTop = 0; };
 
@@ -554,6 +711,8 @@ function openLaunch(id = '') {
   $('#lfolder').innerHTML = '<option value="" disabled>Choose a folder</option>';
   for (const c of chats) if (c.cwd) addFolder(c.cwd, c.folder);
   if (chats[0]?.cwd) $('#lfolder').value = chats[0].cwd; else $('#lfolder').value = '';
+  // Add agent always belongs to the open tab, so there is nothing to choose.
+  $('#lparentBox').hidden = !!id; setText($('#launch h2'), id ? `Add agent to ${chatById(id)?.name || 'this chat'}` : 'Launch agent');
   $('#lparent').value = id; fail($('#launch'), ''); parentChanged(); $('#launch').showModal(); $('#task').focus();
 }
 $('#lparent').onchange = parentChanged;

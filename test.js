@@ -20,11 +20,14 @@ const agent = async (id) => (await state()).agents.find((a) => a.id === id);
 const beat = async (n) => { fs.appendFileSync(file('good'), rec('assistant', [{ type: 'text', text: 'beat ' + n }], { stop_reason: 'tool_use' }));
   await until(async () => (await (await fetch(url + '/api/agent?id=good')).json()).events.at(-1)?.text === 'beat ' + n); };
 
+const { shortcuts } = require('./lib/icon'), desk = path.join(root, 'desk');
 let sup;
 test.before(async () => {
   fs.writeFileSync(file('good'), rec('user', 'hello'));
   const exe = process.env.TEST_EXE; // set it to test the built app instead of the source
-  sup = spawn(exe || process.execPath, exe ? [] : [path.join(__dirname, 'start.js')], { env: { ...process.env, VISION_NO_WINDOW: '1', PORT, CLAUDE_CONFIG_DIR: root, VISION_DATA: path.join(root, 'data'), CLAUDE_BIN: process.execPath }, stdio: ['ignore', 'pipe', 'pipe'] });
+  fs.mkdirSync(desk);
+  await shortcuts({ exe: exe || process.execPath, name: 'mine.lnk', dir: desk }); await shortcuts({ exe: 'C:\\Windows\\notepad.exe', name: 'other.lnk', dir: desk });
+  sup = spawn(exe || process.execPath, exe ? [] : [path.join(__dirname, 'start.js')], { env: { ...process.env, VISION_NO_WINDOW: '1', VISION_SHORTCUTS: desk, PORT, CLAUDE_CONFIG_DIR: root, VISION_DATA: path.join(root, 'data'), CLAUDE_BIN: process.execPath }, stdio: ['ignore', 'pipe', 'pipe'] });
   sup.log = ''; sup.stdout.on('data', (d) => sup.log += d); sup.stderr.on('data', (d) => sup.log += d);
   await until(() => agent('good'));
 });
@@ -137,6 +140,33 @@ test('a failed launch shows as an error', async () => {
   const { id } = await r.json();
   await until(async () => (await agent(id))?.status === 'error');
   await beat(3);
+});
+test('follows the current step of a task list', () => {
+  const { Tail } = require('./lib/tail');
+  const t = new Tail('x', 'x.jsonl'), say = (...c) => t.feed(Buffer.from(rec('assistant', c, { stop_reason: 'tool_use' })));
+  const plan = (input) => say({ type: 'tool_use', id: 'p', name: 'mcp__ccd_turn__update_plan', input });
+  const on = () => t.data.plan.map((x) => x.status[0]).join('');
+  t.feed(Buffer.from(rec('user', 'go')));
+  plan({ items: [{ content: 'one', status: 'in_progress' }, { content: 'two', status: 'pending' }, { content: 'three', status: 'pending' }] });
+  plan({ advance: true }); assert.equal(on(), 'cip');
+  plan({ done: [2], start: 3 }); assert.equal(on(), 'cci');
+  t.feed(Buffer.from(rec('user', 'also this'))); assert.equal(on(), 'cci'); // sent mid-task: the plan stays
+  plan({ items: 'junk' }); assert.equal(t.data.badLines, 0);
+  t.feed(Buffer.from(rec('assistant', [{ type: 'text', text: 'All done' }], { stop_reason: 'end_turn' })));
+  assert.equal(t.data.saying, 'All done');
+  t.feed(Buffer.from(rec('user', 'next'))); assert.equal(on(), ''); assert.equal(t.data.saying, '');
+});
+test("changing color recolors only the app's own shortcut", async () => {
+  const png = Buffer.alloc(40); png.writeUInt32BE(0x89504e47, 0); png.writeUInt32BE(256, 16); png.writeUInt32BE(256, 20);
+  const post = (b) => fetch(url + '/api/icon', { method: 'POST', headers: H, body: JSON.stringify(b) });
+  const uses = (f, ico) => fs.readFileSync(path.join(desk, f)).includes(Buffer.from(ico, 'utf16le'));
+  const r = await post({ color: 'blue', images: [png.toString('base64')] });
+  assert.deepEqual(await r.json(), { changed: 1 });
+  assert.ok(uses('mine.lnk', 'icon-blue.ico')); assert.ok(!uses('other.lnk', 'icon-blue.ico'));
+  const ico = fs.readFileSync(path.join(root, 'data', 'icon-blue.ico'));
+  assert.equal(ico.readUInt32LE(18), 22); assert.equal(ico.length, 62);
+  assert.equal((await post({ color: '../x', images: [png.toString('base64')] })).status, 400);
+  assert.equal((await post({ color: 'blue', images: ['bm90IGEgcG5n'] })).status, 400);
 });
 test('unplug and plug back in', async () => {
   const post = (p, b) => fetch(url + p, { method: 'POST', headers: H, body: JSON.stringify(b) });
