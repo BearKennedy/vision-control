@@ -1,6 +1,6 @@
 # Vision Control
 
-A live board for Claude Code on Windows. Each chat is a box, and the agents it started branch off below it with arrows showing who gave whom the work. Every box shows a name, what it's doing now, its status and its model.
+A live board for Claude Code on Windows. Each chat is a panel showing what it's doing, tokens used, how full its context window is, the skills it uses and its recent activity. Its agents branch off in a chart, with arrows showing who gave whom the work. **Usage limits** slides up your plan's 5-hour and weekly limits.
 
 ## Use it
 
@@ -19,13 +19,14 @@ Needs Node 25.5 or newer, and nothing else to install. The built app needs neith
 | `lib/tail.js` | Follows one chat log. A problem with one log can't affect the others |
 | `lib/health.js` | Decides each status, including the "Stuck?" rule in `isStuck()` |
 | `lib/launch.js` | Starts and stops agents |
+| `lib/usage.js` | Asks Claude Code for your plan limits, only while that panel is open |
 | `lib/folders.js` | Shows project folder names instead of full paths |
 | `lib/pick.js` | Opens the File Explorer folder picker |
 | `public/index.html` | The page |
 | `app/`, `build.js` | The desktop window, icon and `.exe` build |
 
-Watching only reads the logs Claude Code saves in `~/.claude`, so it uses no tokens. Launched agents use your Claude plan as usual.
+Watching only reads the logs Claude Code saves in `~/.claude`, so it uses no tokens. Checking usage limits doesn't either. Launched agents use your Claude plan as usual.
 
 ## Privacy
 
-The server only accepts connections from your own computer, and it sends nothing anywhere. Board settings are saved in `data/` from source, or `~/.vision-control` for the app. Neither is part of this repo.
+The server only accepts connections from your own computer, and it sends nothing anywhere itself. Launched agents and usage checks go through Claude Code. Board settings are saved in `data/` from source, or `~/.vision-control` for the app. Neither is part of this repo.

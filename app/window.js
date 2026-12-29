@@ -25,7 +25,7 @@ async function open(onClosed) {
   }
   // Its own profile makes this a separate browser from the one you normally use.
   const profile = path.join(process.env.VISION_DATA, 'window');
-  const w = spawn(exe, [`--app=${URL}`, `--user-data-dir=${profile}`, '--window-size=1100,850', '--no-first-run', '--no-default-browser-check', '--disable-background-mode', '--disable-sync'], { stdio: 'ignore' });
+  const w = spawn(exe, [`--app=${URL}`, `--user-data-dir=${profile}`, '--window-size=1280,900', '--no-first-run', '--no-default-browser-check', '--disable-background-mode', '--disable-sync'], { stdio: 'ignore' });
   w.on('error', (e) => console.error('Could not open the window:', e.message));
   // The browser may hand over to another process, so its exit proves nothing.
   // It holds this lock file for exactly as long as a window is open.

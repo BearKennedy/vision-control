@@ -12,29 +12,61 @@
   --wire: light-dark(#7d8a84, #6d7b75);
   --bad: light-dark(#b3261e, #ff8d82); --warn: light-dark(#8a5300, #f0b357); --good: light-dark(#0b6b53, #5fd0ad); }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+body { margin: 0; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--ink); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
 button:hover { border-color: var(--dim); }
 button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+header { flex: none; background: var(--bg); border-bottom: 1px solid var(--line); padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
 h1 { font-size: 18px; margin: 0; }
 #totals { color: var(--dim); flex: 1; min-width: 200px; }
 #totals b { color: var(--ink); font-variant-numeric: tabular-nums; }
 #link { font-size: 13px; color: var(--dim); }
 #link.off { color: var(--bad); font-weight: 600; }
-main { padding: 20px 24px 60px; max-width: 1500px; margin: auto; }
-main { max-width: 1900px; }
-.folder { margin-bottom: 32px; }
-.folder > h2 { font-size: 13px; font-weight: 600; color: var(--dim); margin: 0 0 8px; overflow-wrap: anywhere; }
-.chats { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
-.chat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; max-width: 100%; min-width: 0; }
-.chat.team { flex: 1 1 100%; }
-.acts { display: flex; justify-content: flex-end; gap: 4px; padding: 8px 10px 0; }
-.acts button { font-size: 13px; padding: 3px 8px; border-color: transparent; color: var(--dim); background: none; }
+/* Chats tile the window as panels. Nothing here scrolls except the inside of a panel. */
+main { flex: 1; min-height: 0; padding: 12px; display: grid; gap: 12px; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 1), minmax(0, 1fr)); }
+.chat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.chat.on { border-color: color-mix(in srgb, var(--good) 55%, var(--line)); }
+.phead { display: flex; align-items: center; gap: 8px; padding: 10px 8px 0 14px; }
+.title { flex: 1; min-width: 0; border: 0; background: none; padding: 0; text-align: left; font-weight: 600; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.title:hover { text-decoration: underline; }
+.acts { display: flex; flex: none; }
+.acts button { font-size: 13px; padding: 3px 7px; border-color: transparent; color: var(--dim); background: none; }
 .acts button:hover { color: var(--ink); border-color: var(--line); }
-.scroll { overflow-x: auto; padding: 6px 16px 18px; }
+.pstate { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--dim); padding: 2px 14px 0; white-space: nowrap; overflow: hidden; }
+.chat.on > .pstate .spin { display: block; }
+.said { margin: 6px 14px 0; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; flex: none; }
+.facts { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin: 10px 14px; padding: 10px 0; border-block: 1px solid var(--line); font-size: 13px; }
+.facts > div { min-width: 0; } .facts dt { color: var(--dim); } .facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.facts .inline { display: flex; gap: 8px; } .inline dt { flex: none; } .inline dd { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .facts .warn { color: var(--warn); }
+.facts dd small { font-size: inherit; font-weight: 400; color: var(--dim); }
+.meter { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 5px; }
+.meter i { display: block; height: 100%; background: var(--good); border-radius: 3px; transition: width .4s; } .meter.high i { background: var(--warn); } .meter.full i { background: var(--bad); }
+.skill { display: inline-block; margin-right: 8px; } .skill.active { color: var(--good); }
+.pbody { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px 10px; }
+.pbody h3 { font-size: 13px; color: var(--dim); font-weight: 600; margin: 4px 0; }
+.scroll { overflow-x: auto; padding: 2px 0 14px; } .chat:not(.team) .crew { display: none; }
+.mini { list-style: none; margin: 0 0 8px; padding: 0; font-size: 13px; }
+.mini button { display: flex; align-items: center; gap: 7px; width: 100%; border: 0; border-radius: 4px; background: none; padding: 4px; padding-left: calc(4px + var(--depth) * 16px); text-align: left; white-space: nowrap; }
+.mini button:hover { background: var(--bg); } .mini b { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; } .mini .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--dim); } .mini .on .spin { display: block; }
+.chat.roomy .mini, .chat:not(.roomy) .scroll { display: none; }
+.tools { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+.tools th { text-align: right; font-weight: 400; color: var(--dim); padding: 3px 0 3px 10px; } .tools td { text-align: right; padding: 3px 0 3px 10px; white-space: nowrap; vertical-align: top; }
+.tools th:first-child, .tools td:first-child { text-align: left; padding-left: 0; white-space: normal; overflow-wrap: anywhere; width: 60%; } .tools small { display: block; font-size: 12px; color: var(--dim); } .tools .bad { color: var(--bad); font-weight: 600; }
+.chat:not(.solo) .recent { display: none; }
+.feed { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.feed li { display: grid; grid-template-columns: 44px 1fr; gap: 8px; padding: 4px 0; overflow-wrap: anywhere; } .feed time { color: var(--dim); font-variant-numeric: tabular-nums; }
+.feed .error { color: var(--bad); } .feed .tool { color: var(--dim); } .feed .told { font-weight: 600; }
+
+footer { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 6px 12px; border-top: 1px solid var(--line); background: var(--bg); position: relative; z-index: 3; }
+#pager { display: flex; gap: 4px; align-items: center; font-size: 13px; color: var(--dim); } #pager button { padding: 3px 10px; font-size: 13px; } #pager [aria-current] { border-color: var(--accent); color: var(--accent); font-weight: 600; } #pager .live::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--good); margin-left: 6px; vertical-align: middle; }
+#usageBtn { white-space: nowrap; grid-column: 2; } #usageBtn .arrow { display: inline-block; transition: transform .25s; } #usageBtn[aria-expanded=true] .arrow { transform: rotate(180deg); }
+#usage { position: absolute; bottom: 100%; left: 50%; width: min(560px, calc(100vw - 24px)); transform: translate(-50%, 102%); visibility: hidden; transition: transform .28s ease-out, visibility 0s .28s; z-index: -1; background: var(--panel); border: 1px solid var(--line); border-bottom: 0; border-radius: 12px 12px 0 0; padding: 16px 20px 18px; box-shadow: 0 -8px 30px rgb(0 0 0 / .25); max-height: 70vh; overflow: auto; }
+#usage.open { transform: translate(-50%, 0); visibility: visible; transition: transform .28s ease-out; }
+#usage h2 { font-size: 16px; margin: 0 0 12px; } #usage .limit { margin-bottom: 14px; } #usage .limit div { display: flex; justify-content: space-between; gap: 12px; } #usage .meter { height: 9px; border-radius: 5px; }
+#usage small { font-size: 13px; color: var(--dim); } #usage .err { min-height: 0; margin: 0; } #usage .err:empty { display: none; }
+.clip { position: absolute; bottom: 100%; left: 0; right: 0; height: 70vh; overflow: hidden; pointer-events: none; } .clip #usage { position: absolute; bottom: 0; pointer-events: auto; z-index: 0; }
 
 /* The chart: each .node is a box with its .kids below. Lines are drawn by the nodes themselves. */
 .tree { display: flex; justify-content: center; width: max-content; min-width: 100%; }
@@ -66,9 +98,10 @@ main { max-width: 1900px; }
 .fold { width: auto; padding: 9px 14px; border-style: dashed; font-size: 13px; color: var(--dim); white-space: nowrap; }
 @keyframes turn { to { transform: rotate(1turn); } }
 @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-@media (prefers-reduced-motion: reduce) { .spin, .bar::after { animation: none; } .bar::after { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { #usage, #usage.open { transition: none; } .spin, .bar::after { animation: none; } .bar::after { width: 100%; } }
 .empty { color: var(--dim); padding: 40px 0; max-width: 52ch; }
 dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 20px; width: min(620px, calc(100vw - 32px)); max-height: 85vh; }
+.x { position: sticky; top: 0; float: right; z-index: 1; margin: -8px -8px 0 8px; padding: 2px 10px; font-size: 16px; line-height: 1.5; }
 dialog::backdrop { background: rgb(0 0 0 / .45); }
 dialog h2 { font-size: 17px; margin: 0 0 12px; overflow-wrap: anywhere; }
 label { display: block; font-size: 13px; color: var(--dim); margin: 12px 0 4px; }
@@ -87,7 +120,7 @@ input:not([type=checkbox]), select, textarea { width: 100%; background: var(--bg
 #log li { padding: 7px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 74px 60px 1fr; gap: 8px; overflow-wrap: anywhere; }
 #log span { color: var(--dim); font-variant-numeric: tabular-nums; } #log li > * { min-width: 0; } #log .error { color: var(--bad); }
 @media (max-width: 900px) { #totals { order: 5; flex-basis: 100%; } #link { margin-left: auto; } }
-@media (max-width: 600px) { header, main { padding-inline: 14px; } #help dl { grid-template-columns: 1fr; gap: 0; } #help dd { margin-bottom: 8px; } .row { flex-direction: column; gap: 0; } .chat { flex: 1 1 100%; } }
+@media (max-width: 600px) { header { padding-inline: 14px; } footer { grid-template-columns: 1fr auto; } #pager { overflow-x: auto; min-width: 0; } #help dl { grid-template-columns: 1fr; gap: 0; } #help dd { margin-bottom: 8px; } .row { flex-direction: column; gap: 0; } }
 </style>
 </head>
 <body>
@@ -100,6 +133,13 @@ input:not([type=checkbox]), select, textarea { width: 100%; background: var(--bg
   <button id="launchBtn" class="main">Launch agent</button>
 </header>
 <main id="board"></main>
+<footer>
+  <div class="clip"><section id="usage" aria-label="Usage limits" inert>
+    <h2>Usage limits</h2><div id="limits"></div><div class="err" role="alert"></div><small id="usageAge"></small>
+  </section></div>
+  <nav id="pager" aria-label="Pages of chats"></nav>
+  <button id="usageBtn" aria-expanded="false" aria-controls="usage"><span class="arrow">▲</span> Usage limits</button>
+</footer>
 
 <dialog id="plug">
   <h2>Plug in a chat</h2>
@@ -140,7 +180,18 @@ input:not([type=checkbox]), select, textarea { width: 100%; background: var(--bg
     <dt>Launch agent</dt><dd>Starts a new Claude agent on a task you write. It works by itself in the folder you choose.</dd>
     <dt>Add agent</dt><dd>Same as Launch agent, but shown under that chat and set to its folder. It does not send its answer to the chat.</dd>
     <dt>Stop agent</dt><dd>Ends an agent you launched here. Click the agent's box to find it.</dd>
-    <dt>Any box</dt><dd>Click it to see who gave it its task, the full instructions, each step, failures and tokens.</dd>
+    <dt>Expand</dt><dd>Makes one chat fill the window and shows its recent activity. Click Shrink to see them all again.</dd>
+    <dt>Usage limits</dt><dd>Slides up to show how much of your Claude plan is used and when it resets. Checking uses no tokens.</dd>
+    <dt>Any box</dt><dd>Click it to see who gave it its task, the full instructions, each step, failures and tokens. Click anywhere outside to close it.</dd>
+  </dl>
+  <h3>In each panel</h3>
+  <dl>
+    <dt>Tokens used</dt><dd>Everything this chat and its agents have used. New tokens are fresh text read and written. Cached tokens are earlier text read again, which costs much less.</dd>
+    <dt>Context window</dt><dd>How full the chat's memory is right now. Near the end, Claude compacts the chat into a summary to make room.</dd>
+    <dt>Compacted</dt><dd>How many times that happened. Details can get lost each time, so it may help to remind Claude of what matters.</dd>
+    <dt>Failures</dt><dd>Tool calls that went wrong, by tool. Point at them to see why. A few are normal.</dd>
+    <dt>Slowest step</dt><dd>The longest single tool call, which can include waiting for you to allow it. The Tools table in the panel lists them all.</dd>
+    <dt>Skills</dt><dd>Skills the chat or its agents have used. Green means in use right now.</dd>
   </dl>
   <h3>The chart</h3>
   <dl>
@@ -159,7 +210,7 @@ input:not([type=checkbox]), select, textarea { width: 100%; background: var(--bg
   <h3>Statuses</h3>
   <dl>
     <dt class="st working">Working</dt><dd>Busy on a task. The spinner turns while it works.</dd>
-    <dt class="st stuck">▲ Stuck?</dt><dd>Still running, but quiet for a long time. Worth a look.</dd>
+    <dt class="st stuck">▲ Stuck?</dt><dd>Still running, but quiet for 5 minutes or repeating the same step 5 times. Worth a look.</dd>
     <dt class="st error">✕ Error</dt><dd>It crashed or lost its connection to Claude.</dd>
     <dt class="st">● Idle</dt><dd>The chat is open and waiting for you.</dd>
     <dt class="st">✓ Done</dt><dd>Finished its task.</dd>
@@ -284,15 +335,103 @@ function fit(sec) {
   const zoom = sec.classList.contains('team') ? Math.max(0.7, Math.min(1, Math.floor(room / needs * 100) / 100)) : 1;
   if (tree._zoom !== zoom) { tree._zoom = zoom; tree.style.zoom = zoom; }
 }
-addEventListener('resize', () => document.querySelectorAll('.chat').forEach(fit));
+addEventListener('resize', () => render());
+let page = 0, solo = null;   // which page of panels is showing, and which chat (if any) is expanded
 function makeChat(id) {
   const s = document.createElement('section'); s.className = 'chat';
-  s.innerHTML = '<div class="acts"><button class="add">Add agent</button><button class="hide">Unplug</button></div><div class="scroll"><div class="tree"></div></div>';
+  s.innerHTML = `<div class="phead"><button class="title"></button><div class="acts"><button class="add">Add agent</button><button class="big"></button><button class="hide">Unplug</button></div></div>
+    <div class="pstate"><span class="spin"></span><span class="st"></span><span class="meta"></span></div>
+    <p class="said told"></p><p class="said doing"></p>
+    <dl class="facts"><div><dt>Tokens used</dt><dd class="tok"></dd></div><div><dt>Context window</dt><dd class="ctx"></dd><span class="meter"><i></i></span></div><div class="inline"><dt>Skills</dt><dd class="skills"></dd></div><div class="inline"><dt>Agents</dt><dd class="agents"></dd></div><div class="inline"><dt>Failures</dt><dd class="fails"></dd></div><div class="inline"><dt>Slowest step</dt><dd class="slow"></dd></div></dl>
+    <div class="pbody" tabindex="0"><div class="crew"><h3>Agents</h3><ul class="mini"></ul><div class="scroll"><div class="tree"></div></div></div><div class="recent"><h3>Recent activity</h3><ul class="feed"></ul></div><div class="gear"><h3>Tools</h3><table class="tools"></table></div></div>`;
+  $('.title', s).onclick = () => openDetail(id);
   $('.add', s).onclick = () => openLaunch(id);
-  $('.hide', s).onclick = () => api('/api/hide', { id }).catch((e) => alert(e.message));
+  $('.big', s).onclick = () => { solo = solo === id ? null : id; render(); };
+  $('.hide', s).onclick = () => { if (solo === id) solo = null; api('/api/hide', { id }).catch((e) => alert(e.message)); };
   return s;
 }
-function makeFolder() { const f = document.createElement('section'); f.className = 'folder'; f.innerHTML = '<h2></h2><div class="chats"></div>'; return f; }
+const time = (ms) => ms < 950 ? `${Math.round(ms)}ms` : ms < 59_500 ? `${(ms / 1000).toFixed(ms < 9950 ? 1 : 0)}s` : `${Math.floor(Math.round(ms / 1000) / 60)}m ${Math.round(ms / 1000) % 60}s`;
+// Adds up each tool across the chat and all its agents. Tools that fail most come first, then the slowest.
+function drawTools(sec, c) {
+  const all = new Map();
+  for (const x of c.team) for (const t of x.tools) {
+    const sum = all.get(t.name) || { name: t.name, calls: 0, errors: 0, timed: 0, ms: 0, max: 0, slowest: '', why: '' };
+    for (const k of ['calls', 'errors', 'timed', 'ms']) sum[k] += t[k];
+    if (t.max > sum.max) { sum.max = t.max; sum.slowest = t.slowest; }
+    sum.why = t.why || sum.why;
+    all.set(t.name, sum);
+  }
+  const list = [...all.values()], failed = list.filter((t) => t.errors).sort((x, y) => y.errors - x.errors);
+  const slow = list.reduce((m, t) => t.max > (m?.max || 0) ? t : m, null);
+  setHTML($('.fails', sec), failed.length ? failed.map((t) => `${esc(t.name)} ${t.errors}`).join(', ') : '<small>None</small>');
+  $('.fails', sec).title = failed.map((t) => `${t.name}: ${t.why}`).join('\n');
+  setHTML($('.slow', sec), slow ? `${time(slow.max)} <small>${esc(slow.name)}</small>` : '<small>None yet</small>');
+  $('.slow', sec).title = slow?.slowest || '';
+  $('.gear', sec).hidden = !list.length;
+  setHTML($('.tools', sec), '<tr><th>Tool</th><th>Calls</th><th>Failed</th><th>Average</th><th>Longest</th></tr>' + list.sort((x, y) => y.errors - x.errors || y.max - x.max).map((t) =>
+    `<tr><td>${esc(t.name)}${t.why ? `<small>Last failure: ${esc(t.why)}</small>` : ''}</td><td>${t.calls}</td><td${t.errors ? ' class="bad"' : ''}>${t.errors}</td><td>${t.timed ? time(t.ms / t.timed) : ''}</td><td>${t.timed ? time(t.max) : ''}</td></tr>`).join(''));
+}
+function drawMini(ul, c, crew) {
+  const by = new Map(c.team.map((x) => [x.id, x]));
+  const depth = (x) => { let d = 0; for (x = by.get(x.parentId); x && x.id !== c.id && d < 6; x = by.get(x.parentId)) d++; return d; };
+  const recent = new Set(crew.filter((x) => OVER.has(x.status)).sort((x, y) => y.lastAt - x.lastAt).slice(0, 4));
+  // Branches with someone still running come first; helpers stay under whoever started them.
+  const top = (x) => { while (by.has(x.parentId) && x.parentId !== c.id) x = by.get(x.parentId); return x.id; };
+  const live = new Set(crew.filter((x) => !OVER.has(x.status)).map(top));
+  const list = crew.filter((x) => !OVER.has(x.status) || recent.has(x)).sort((x, y) => live.has(top(y)) - live.has(top(x))), more = crew.length - list.length;
+  sync(ul, [...list.map((x) => x.id), ...(more ? ['more'] : [])], (id) => {
+    const li = document.createElement('li'); li.innerHTML = '<button><span class="spin"></span><span class="st"></span><b></b><span class="what"></span></button>';
+    li.firstChild.onclick = () => id === 'more' ? $('.big', ul.closest('.chat')).click() : openDetail(id);
+    return li;
+  });
+  for (const li of ul.children) {
+    const b = li.firstChild, x = by.get(li.dataset.key);
+    if (!x) { setText($('.what', b), `and ${more} more finished. Expand to see the chart`); continue; }
+    const on = x.status === 'working' || x.status === 'starting';
+    b.className = on ? 'on' : ''; b.style.setProperty('--depth', depth(x));
+    $('.st', b).className = `st ${x.status}`; setText($('.st', b), on ? '' : LABEL[x.status]);
+    setText($('b', b), x.name); setText($('.what', b), `${modelName(x.model)}. ${x.report || x.now}`);
+  }
+}
+const level = (p) => p >= 90 ? ' full' : p >= 75 ? ' high' : '';
+function drawChat(sec, c) {
+  const a = c.a, q = (x) => $(x, sec), sum = (f) => c.team.reduce((t, x) => t + f(x.tokens), 0);
+  sec.classList.toggle('on', a.status === 'working' || a.status === 'starting');
+  sec.classList.toggle('solo', solo === c.id);
+  sec.classList.toggle('team', c.team.length > 1);
+  setText(q('.title'), a.name); q('.title').title = a.name;
+  q('.pstate .st').className = `st ${a.status}`; setText(q('.pstate .st'), LABEL[a.status] || a.status);
+  setText(q('.meta'), [a.folder, modelName(a.model), ago(a.lastAt)].filter(Boolean).join(', '));
+  setHTML(q('.told'), a.told.text ? `<b>${esc(a.told.from || 'You')}:</b> ${esc(a.told.text)}` : '');
+  const doing = OVER.has(a.status) || a.status === 'idle' ? '' : a.now;
+  setHTML(q('.doing'), a.readError ? `<span class="stale">Last known info. ${esc(a.readError)}</span>` : doing ? `<b>Now:</b> ${esc(doing)}` : '');
+  setHTML(q('.tok'), `${num(sum((t) => t.in + t.out + t.cacheWrite))} new <small>and ${num(sum((t) => t.cacheRead))} cached</small>`);
+  const loop = c.team.filter((x) => x.repeats >= 3 && !OVER.has(x.status) && x.status !== 'idle')[0];
+  if (loop) setHTML(q('.doing'), `<span class="stale">${loop.id === a.id ? 'It' : esc(loop.name)} has repeated the same step ${loop.repeats} times:</span> ${esc(loop.now)}`);
+  drawTools(sec, c);
+  const full = Math.min(100, Math.round(a.context / a.window * 100));
+  const squeezed = a.compactions;
+  setHTML(q('.ctx'), a.context ? `${full}% <small>${num(a.context)} of ${num(a.window)}${squeezed.length ? `, compacted ${squeezed.length}×` : ''}</small>` : '<small>Empty</small>');
+  q('.ctx').title = squeezed.length ? `Last compacted ${ago(squeezed.at(-1).at)}: ${num(squeezed.at(-1).from)} down to ${num(squeezed.at(-1).to)} tokens` : '';
+  q('.meter').className = 'meter' + level(full); q('.meter i').style.width = full + '%';
+  const skills = new Map();
+  for (const x of c.team) for (const k of x.skills) skills.set(k.name, skills.get(k.name) || k.active);
+  setHTML(q('.skills'), [...skills].sort((x, y) => y[1] - x[1]).map(([k, on]) => `<span class="skill${on ? ' active' : ''}" title="${esc(k)}">${esc(k.split(':').at(-1))}${on ? ' (in use)' : ''}</span>`).join('') || '<small>None used</small>');
+  const crew = c.team.slice(1), busy = crew.filter((x) => !OVER.has(x.status)).length;
+  setHTML(q('.agents'), crew.length ? `${busy} running <small>of ${crew.length}</small>` : '<small>None</small>');
+  setText(q('.big'), solo === c.id ? 'Shrink' : 'Expand');
+  setHTML(q('.feed'), a.events.slice().reverse().map((e) => `<li><time>${new Date(e.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}</time><span class="${e.kind}">${esc(e.text)}</span></li>`).join(''));
+  if (!crew.length) return;
+  // The full chart needs space. Smaller panels list the same agents instead: running ones, then the latest finished.
+  const roomy = sec.clientHeight >= 540 && sec.clientWidth >= 480;
+  sec.classList.toggle('roomy', roomy);
+  if (!roomy) return drawMini(q('.mini'), c, crew);
+  drawNodes(q('.tree'), [c.tree()]);
+  fit(sec);
+  // Still too wide? Start scrolled to the middle, where the main chat is.
+  const box = q('.scroll');
+  if (sec._wide !== box.scrollWidth) { sec._wide = box.scrollWidth; box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2; }
+}
 
 function render() {
   const byId = new Map(state.agents.map((a) => [a.id, a]));
@@ -314,35 +453,39 @@ function render() {
     return { key: a.id, a, hue, kids: list };
   };
   const all = (a, d = 0) => [a, ...(d > 8 ? [] : (kids.get(a.id) || []).flatMap((k) => all(k, d + 1)))];
-  const chats = roots.map((r) => { const t = all(r); return { id: r.id, folder: r.folder, tree: tree(r), on: t.some((a) => !OVER.has(a.status) && a.status !== 'idle') ? 1 : 0, at: Math.max(...t.map((a) => a.lastAt)) }; })
-    .sort((x, y) => y.on - x.on || y.at - x.at);
-  const folders = new Map();
-  for (const c of chats) { if (!folders.has(c.folder)) folders.set(c.folder, new Map()); folders.get(c.folder).set(c.id, c); }
+  // Open chats first in the order they were started, then finished ones by date, so panels stay put while you read them.
+  const chats = roots.map((a) => { const team = all(a); return { id: a.id, a, team, tree: () => tree(a), open: team.some((x) => !OVER.has(x.status)), on: team.some((x) => x.status === 'working' || x.status === 'starting') }; })
+    .sort((x, y) => y.open - x.open || (x.open ? x.a.firstAt - y.a.firstAt : y.a.lastAt - x.a.lastAt) || x.id.localeCompare(y.id));
 
   const board = $('#board');
+  if (solo && !byId.has(solo)) solo = null;
+  const maxCols = Math.min(3, Math.max(1, Math.floor(board.clientWidth / 400))), maxRows = Math.min(2, Math.max(1, Math.floor(board.clientHeight / 330)));
+  const per = maxCols * maxRows, pages = Math.max(1, Math.ceil(chats.length / per));
+  page = Math.min(page, pages - 1);
+  const shown = solo ? chats.filter((c) => c.id === solo) : chats.slice(page * per, page * per + per);
+  const cols = Math.min(maxCols, pages > 1 && !solo ? maxCols : shown.length || 1);
+  board.style.setProperty('--cols', cols);
+  board.style.setProperty('--rows', pages > 1 && !solo ? maxRows : Math.ceil(shown.length / cols) || 1);
   if (!chats.length) { if (!$('.empty')) board.innerHTML = '<p class="empty">No active chats. Plug in a chat to watch it here, or launch a new agent.</p>'; }
-  else { $('.empty')?.remove(); sync(board, [...folders.keys()], makeFolder); }
-  for (const f of board.querySelectorAll('.folder')) {
-    const mine = folders.get(f.dataset.key);
-    $('h2', f).textContent = f.dataset.key;
-    sync($('.chats', f), [...mine.keys()], makeChat);
-    for (const sec of $('.chats', f).children) {
-      try {
-        const c = mine.get(sec.dataset.key);
-        sec.classList.toggle('team', c.tree.kids.length > 0);
-        drawNodes($('.tree', sec), [c.tree]);
-        fit(sec);
-        const box = $('.scroll', sec);
-        // Still too wide? Start scrolled to the middle, where the main chat is.
-        if (sec._wide !== box.scrollWidth) { sec._wide = box.scrollWidth; box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2; }
-      } catch (e) { console.error(e); }
-    }
+  else { $('.empty')?.remove(); sync(board, shown.map((c) => c.id), makeChat); }
+  for (const c of shown) {
+    try { drawChat([...board.children].find((el) => el.dataset.key === c.id), c); }
+    catch (e) { console.error(e); } // one broken panel keeps its old content; the rest still update
   }
+  setHTML($('#pager'), pages > 1 && !solo ? Array.from({ length: pages }, (_, i) => `<button data-page="${i}" aria-label="Page ${i + 1}"${i === page ? ' aria-current="page"' : ''}${chats.slice(i * per, i * per + per).some((c) => c.on) ? ' class="live"' : ''}>${i + 1}</button>`).join('') : '');
   const n = (...s) => state.agents.filter((a) => s.includes(a.status)).length;
   setHTML($('#totals'), `<b>${n('working', 'starting')}</b> working, <b>${n('stuck', 'error')}</b> need attention, <b>${n('idle')}</b> idle, <b>${n('done', 'stopped')}</b> finished`);
 }
 
 // ---------- dialogs ----------
+// Every pop-up gets an X that stays in view, and closes when you click anywhere outside it.
+for (const d of document.querySelectorAll('dialog')) {
+  d.insertAdjacentHTML('afterbegin', '<button type="button" class="x" data-close aria-label="Close">✕</button>');
+  const outside = (e) => { const b = d.getBoundingClientRect(); return e.target === d && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom); };
+  let began = false; // the press must start outside too, so selecting text and letting go outside doesn't close it
+  d.addEventListener('pointerdown', (e) => { began = outside(e); });
+  d.addEventListener('click', (e) => { if (began && outside(e)) d.close(); began = false; });
+}
 document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => b.closest('dialog').close(); });
 const fail = (dlg, msg) => { $('.err', dlg).textContent = msg; };
 
@@ -359,6 +502,31 @@ $('#plugId').oninput = drawPicks;
 $('#plugId').onkeydown = (e) => { if (e.key === 'Enter') plug(e.target.value); };
 $('#plugGo').onclick = () => plug($('#plugId').value);
 $('#picks').onclick = (e) => { const b = e.target.closest('button'); if (b) plug(b.dataset.id); };
+
+$('#pager').onclick = (e) => { const b = e.target.closest('button'); if (b) { page = Number(b.dataset.page); render(); } };
+
+// ---------- usage limits: only checked while the panel is open ----------
+const until = (t) => { const m = Math.max(0, Math.round((t - Date.now()) / 60000)), d = Math.floor(m / 1440), h = Math.floor(m / 60) % 24; return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m}m`; };
+let usage = null, usageTimer;
+function drawUsage() {
+  if (!usage) return;
+  setHTML($('#limits'), usage.limits.map((l) => `<div class="limit"><div><b>${esc(l.name)}</b><b>${l.percent}% used</b></div><span class="meter${level(l.percent)}"><i style="width:${Math.min(100, l.percent)}%"></i></span>${l.resetsAt ? `<small>Resets in ${until(l.resetsAt)}, ${new Date(l.resetsAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</small>` : ''}</div>`).join(''));
+  fail($('#usage'), usage.error || '');
+  setText($('#usageAge'), usage.at ? `Checked ${ago(usage.at) === 'now' ? 'just now' : ago(usage.at)}` : '');
+}
+async function checkUsage() {
+  if (!usage) setText($('#usageAge'), 'Asking Claude');
+  try { usage = await api('/api/usage'); } catch (e) { usage = { at: 0, limits: [], ...usage, error: 'Could not reach the server' }; }
+  drawUsage();
+}
+function toggleUsage(open) {
+  $('#usage').classList.toggle('open', open); $('#usage').inert = !open;
+  $('#usageBtn').setAttribute('aria-expanded', open);
+  clearInterval(usageTimer);
+  if (open) { drawUsage(); checkUsage(); let n = 0; usageTimer = setInterval(() => { if (++n % 12) drawUsage(); else checkUsage(); }, 5000); }
+}
+$('#usageBtn').onclick = () => toggleUsage(!$('#usage').classList.contains('open'));
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) toggleUsage(false); });
 
 $('#helpBtn').onclick = () => { $('#help').showModal(); $('#help').scrollTop = 0; };
 
@@ -406,7 +574,7 @@ async function drawDetail() {
     const a = await api('/api/agent?id=' + encodeURIComponent(id));
     if (id !== openId) return;
     $('#dName').textContent = a.name; fail($('#detail'), a.readError);
-    setHTML($('#dMeta'), `${esc(a.folder)}. <span class="st ${a.status}">${LABEL[a.status]}</span>, active ${ago(a.lastAt)}<br>${a.toolCalls} tool calls, ${a.errors} failed, ${num(a.outTokens)} tokens out, ${num(a.contextTokens)} in context${a.badLines ? `, ${a.badLines} unreadable log lines skipped` : ''}${a.model ? `<br>${esc(a.model)}` : ''}`);
+    setHTML($('#dMeta'), `${esc(a.folder)}. <span class="st ${a.status}">${LABEL[a.status]}</span>, active ${ago(a.lastAt)}<br>${a.toolCalls} tool calls, ${a.errors} failed, ${num(a.tokens.in + a.tokens.out + a.tokens.cacheWrite)} new tokens, ${num(a.tokens.cacheRead)} cached, ${num(a.context)} of ${num(a.window)} context${a.badLines ? `, ${a.badLines} unreadable log lines skipped` : ''}${a.model ? `<br>${esc(a.model)}` : ''}`);
     const boss = state.agents.find((x) => x.id === a.parentId)?.name;
     $('#dTask').hidden = !a.task;
     setHTML($('#dTask'), `<b>${esc(a.told.from || boss || 'Its chat')} told ${esc(a.name)}:</b>${esc(a.task)}`);

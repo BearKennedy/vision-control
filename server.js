@@ -6,6 +6,7 @@ const os = require('os');
 const { Tail, clip, toolText } = require('./lib/tail');
 const { status } = require('./lib/health');
 const launcher = require('./lib/launch');
+const { getUsage } = require('./lib/usage');
 const { pickFolder } = require('./lib/pick');
 const { projectOf, folderName, shorten } = require('./lib/folders');
 
@@ -89,6 +90,9 @@ function onBoard(id) {
 const projectFor = (id) => projectOf(tails.get(id)?.data.cwds || [], tails.get(id)?.file) || board.launched[id]?.cwd || '';
 let projects = []; // project paths, longest first
 
+// Claude Code keeps a chat within about 400k tokens even on 1M models, and compacts it when it gets close.
+const windowFor = (model, used = 0) => /haiku-4|sonnet-4-5|claude-3/.test(model || '') ? 200_000 : used > 400_000 ? 1_000_000 : 400_000;
+
 // Which agent made the call that created this subagent? Usually the chat, sometimes another subagent.
 function bossOf(t, chat) {
   if (t.callId) for (const o of tails.values()) if (o !== t && o.id.split('/')[0] === chat && o.data.calls[t.callId]) return o.id;
@@ -117,7 +121,11 @@ function view(id) {
     name: (t?.isSub ? t.name : l?.name || d.title) || text(d.firstPrompt) || 'Untitled chat',
     cwd: project, folder: folderName(project), told: { from: d.task?.from || null, text: text(clip(d.task?.text, 300)) }, report: text(d.report), model: d.model || t?.metaModel || '', firstAt: d.firstAt || l?.startedAt || 0, lastAt: d.lastAt || l?.startedAt || 0,
     now: text(failed || d.apiError || (st === 'working' || st === 'stuck' ? (tool ? toolText(tool.name, tool.what) : 'Thinking') : d.events.at(-1)?.text) || ''),
-    toolCalls: d.toolCalls || 0, errors: d.errors || 0, outTokens: d.outTokens || 0, contextTokens: d.contextTokens || 0,
+    toolCalls: d.toolCalls || 0, errors: d.errors || 0, tokens: d.tokens || { in: 0, out: 0, cacheRead: 0, cacheWrite: 0 }, context: d.contextTokens || 0, window: windowFor(d.model, d.contextTokens),
+    repeats: d.repeats || 0, compactions: d.compactions || [],
+    tools: Object.entries(d.tools || {}).map(([name, x]) => ({ ...x, name: toolText(name), slowest: text(x.slowest), why: text(x.why) })),
+    skills: Object.keys(d.skills || {}).sort((a, b) => d.skills[b] - d.skills[a]).map((name) => ({ name, active: name === d.skillNow && st === 'working' })),
+    events: t?.isSub ? [] : d.events.slice(-14).map((e) => ({ ...e, text: text(clip(e.text, 180)) })),
     canStop: launcher.canStop(id), launched: !!l, readAt: t?.okAt || 0, readError: t?.error || '',
   };
 }
@@ -234,6 +242,7 @@ const server = http.createServer(async (req, res) => {
       res.write(`retry: 1000\ndata: ${current}\n\n`);
       return clients.add(res);
     }
+    if (url.pathname === '/api/usage') { fs.mkdirSync(DATA, { recursive: true }); return json(200, await getUsage(DATA)); }
     if (url.pathname === '/api/agent') {
       const id = url.searchParams.get('id');
       return json(200, { ...safeView(id), task: shorten(tails.get(id)?.data.task?.text || '', projects), badLines: tails.get(id)?.data.badLines || 0, events: (tails.get(id)?.data.events || []).map((e) => ({ ...e, text: shorten(e.text, projects) })) });

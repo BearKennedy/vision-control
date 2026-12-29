@@ -67,6 +67,62 @@ test('shows who told whom, including a subagent started by a subagent', async ()
   assert.equal((await agent('good/agent-boss')).parentId, 'good');
   assert.deepEqual((await agent('good')).told, { from: 'You', text: 'hello' });
 });
+test('counts tokens once, tracks context and skills', () => {
+  const { Tail } = require('./lib/tail');
+  const t = new Tail('x', 'x.jsonl');
+  const usage = { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 1000, cache_creation_input_tokens: 100 };
+  const line = (id, content, extra = {}, u = usage) => JSON.stringify({ type: 'assistant', timestamp: new Date().toISOString(), ...extra, message: { id, model: 'claude-opus-5-6', usage: u, content } }) + '\n';
+  t.feed(Buffer.from(line('a', [{ type: 'tool_use', id: '1', name: 'Skill', input: { skill: 'pdf' } }]) + line('a', [], {}, { ...usage, output_tokens: 8 }) + line('b', [], { attributionSkill: 'dataviz' })));
+  assert.deepEqual(t.data.tokens, { in: 20, out: 13, cacheRead: 2000, cacheWrite: 200 });
+  assert.equal(t.data.contextTokens, 1115);
+  assert.deepEqual(Object.keys(t.data.skills), ['pdf', 'dataviz']);
+  assert.equal(t.data.skillNow, 'dataviz');
+  t.feed(Buffer.from(JSON.stringify({ type: 'system', subtype: 'compact_boundary', timestamp: new Date().toISOString(), compactMetadata: { postTokens: 300 } }) + '\n'));
+  assert.equal(t.data.contextTokens, 300);
+});
+test('tracks failures, slow and repeated steps, compactions', () => {
+  const { Tail } = require('./lib/tail');
+  const { status } = require('./lib/health');
+  const t = new Tail('x', 'x.jsonl'), t0 = Date.now() - 200_000;
+  let n = 0, clock = 0; // each step starts when the one before it ends
+  const step = (name, input, secs, error) => { const id = 'c' + n++, from = clock; clock += secs;
+    for (const [type, at, b] of [['assistant', 0, { type: 'tool_use', id, name, input }], ['user', secs, { type: 'tool_result', tool_use_id: id, is_error: !!error, content: error || 'ok' }]])
+      t.feed(Buffer.from(JSON.stringify({ type, timestamp: new Date(t0 + (from + at) * 1000).toISOString(), message: { id, content: [b] } }) + '\n')); };
+  step('Bash', { command: 'a' }, 2); step('Bash', { command: 'b' }, 8, '<tool_use_error>Exit code 1</tool_use_error>'); step('AskUserQuestion', {}, 50);
+  const { Bash, AskUserQuestion } = t.data.tools;
+  assert.deepEqual([Bash.calls, Bash.errors, Bash.ms, Bash.max, Bash.slowest, Bash.why], [2, 1, 10000, 8000, 'b', 'Exit code 1']);
+  assert.equal(AskUserQuestion.timed, 0); // waiting for you isn't slowness
+  const put = (secs, o) => t.feed(Buffer.from(JSON.stringify({ timestamp: new Date(t0 + secs * 1000).toISOString(), ...o }) + '\n'));
+  for (const [id, name] of [['q1', 'Glob'], ['q2', 'Grep']]) put(100, { type: 'assistant', message: { id: 'q', content: [{ type: 'tool_use', id, name, input: {} }] } });
+  put(100, { type: 'call-started', toolUseId: 'q1' });
+  for (const id of ['q1', 'q2']) put(120, { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] } });
+  assert.deepEqual([t.data.tools.Glob.max, t.data.tools.Grep.max], [20000, 0]); // Grep only waited its turn
+  clock = 120;
+  for (let i = 0; i < 4; i++) step('Read', { file_path: 'x' }, 1);
+  const now = () => status(t.data, { live: true });
+  assert.equal(t.data.repeats, 4); assert.equal(now(), 'working');
+  step('Read', { file_path: 'x' }, 1); assert.equal(now(), 'stuck');
+  step('Read', { file_path: 'y' }, 1); assert.equal(now(), 'working');
+  t.feed(Buffer.from(JSON.stringify({ type: 'system', subtype: 'compact_boundary', timestamp: new Date().toISOString(), compactMetadata: { preTokens: 900, postTokens: 300 } }) + '\n'));
+  assert.deepEqual([t.data.compactions[0].from, t.data.compactions[0].to], [900, 300]);
+});
+test('slash commands read normally', () => {
+  const { Tail } = require('./lib/tail');
+  const t = new Tail('x', 'x.jsonl');
+  t.feed(Buffer.from(rec('user', '<command-name>/review</command-name>\n <command-message>review</command-message>\n <command-args>my code</command-args>')));
+  assert.equal(t.data.task.text, '/review my code');
+  t.feed(Buffer.from(rec('user', '<command-name>/model</command-name><command-args>opus</command-args><local-command-stdout>Set</local-command-stdout>')));
+  assert.equal(t.data.task.text, '/review my code');
+  assert.equal(t.data.turnOpen, false);
+});
+test('reads usage limits', () => {
+  const { parseUsage } = require('./lib/usage');
+  const now = new Date(2026, 11, 29, 10, 0);
+  const got = parseUsage('You are using your subscription\n\nCurrent session: 9% used · 45m of 5h · resets Dec 29, 2:50pm (America/New_York)\nCurrent week (all models): 10% used · day 3 of 7 · resets Jan 2, 2027, 2pm (America/New_York)\n  45%  Start fresh', now);
+  assert.deepEqual(got, [
+    { name: '5-hour limit', percent: 9, resetsAt: new Date(2026, 11, 29, 14, 50).getTime() },
+    { name: 'Weekly limit, all models', percent: 10, resetsAt: new Date(2027, 0, 2, 14).getTime() }]);
+});
 test('folder names match the sidebar', () => {
   const { projectOf, folderName, shorten } = require('./lib/folders');
   const p = 'C:\\Users\\x\\Code\\Card Tracker';
